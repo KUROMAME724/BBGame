@@ -183,9 +183,10 @@
     text-align:center; line-height:1.05;
   }
   #count.pop{animation:cpop .5s ease;}
-  /* 超ボス出現の大きな表示：カウント数字より小さく、金色＋暗い縁で不穏に */
+  /* 超ボス（ダークレオパルド）出現の大きな表示：名前が長いぶん
+     カウント数字より小さく、金色＋暗い縁で不穏に */
   #count.superIntro{
-    font-size:clamp(38px,9.5vw,84px); color:#ffd23f;
+    font-size:clamp(29px,7.4vw,70px); color:#ffd23f;
     -webkit-text-stroke:2px rgba(46,30,0,.9);
     text-shadow:0 5px 0 rgba(60,35,0,.55), 0 0 34px rgba(245,185,66,.75), 0 0 60px rgba(10,5,30,.85);
   }
@@ -207,8 +208,10 @@
   .gauge .who.you{color:#1d6fd1;}
   .gauge .who.cpu{color:#d93a2b;}
   .gauge .who.boss{color:var(--gold);}
-  /* 超ボスは金色＋ほのかな光で、通常ボスより格上と分かるようにする */
-  .gauge .who.superboss{color:var(--gold); text-shadow:0 0 10px rgba(245,185,66,.65), 0 2px 0 rgba(10,18,34,.25);}
+  /* 超ボスは金色＋ほのかな光で、通常ボスより格上と分かるようにする。
+     名前（ダークレオパルド）が長いので、超ボスのときだけ少し小さくして
+     ゲージ幅に収める */
+  .gauge .who.superboss{color:var(--gold); font-size:clamp(12px,3.9vw,16px); letter-spacing:.02em; text-shadow:0 0 10px rgba(245,185,66,.65), 0 2px 0 rgba(10,18,34,.25);}
   @media (prefers-color-scheme: dark){
     .gauge .who.you{color:#6fc3ff;}
     .gauge .who.cpu{color:#ff8a75;}
@@ -599,6 +602,17 @@
      場外のみ。特性はベイ自体に紐づくので、将来 CPU が使う場合でも
      同じくバーストしない */
   var RAINBOW_BEY = { id:"rainbow", name:"にじいろフェニックス", type:"バランス", tip:"balance", main:"#f97316", dark:"#7c2d12", light:"#fed7aa", blades:9, atk:1.35, decay:1.2, guard:0.55, speedMul:1.1, sizeMul:1.25, rainbow:true, phoenix:true, noBurst:true };
+  /* ===== 超ボス：ダークレオパルド（CPU専用の固有ベイ） =====
+     ボス3連勝で次のボス戦が超ボス戦になり、相手は抽選ではなく
+     必ずこのベイになる。モチーフはヒョウ（レオパルド）：beySVG では
+     leopard フラグで、黒地に金〜茶色のヒョウ柄スポット（ロゼット）と
+     耳が付き、ダークな強敵感を出す。配色も黒×金で統一する。
+     性能は俊敏なアタック型：atk 1.45（ドラゴン超え・ライノ未満）、
+     decay はアタック標準より遅め（7.5）でボスらしい粘りを持たせ、
+     guard 0.8 で少し硬い。周回も速め（speedMul 1.18＝ヒョウの俊敏さ）。
+     大きさは約1.25倍（sizeMul。見た目の scale と一致）、強さは
+     cpuMult 1.58（シュート時に付ける）で従来の超ボスと同格に保つ */
+  var DARK_LEOPARD = { id:"darkleopard", name:"ダークレオパルド", type:"アタック", tip:"flat", main:"#23232b", dark:"#92600a", light:"#facc15", blades:4, atk:1.45, decay:7.5, guard:0.8, speedMul:1.18, sizeMul:1.25, superBoss:true, leopard:true };
   /* ゲージ満タン量（プレイヤー側）。CPU側は基礎倍率ぶんだけ変わる（通常戦は1.15倍、ボス戦は合計で約1.36倍、超ボス戦は約1.58倍） */
 
   function beySVG(b){
@@ -647,6 +661,35 @@
       for (var g=0; g<fan.length; g++){
         var gp = C(71, fan[g][1] + fan[g][0]);
         inner += '<path d="M0 12 Q8 0 0 -15 Q-8 0 0 12 Z" fill="'+b.light+'" stroke="'+b.dark+'" stroke-width="2.5" transform="translate('+gp[0].toFixed(1)+' '+gp[1].toFixed(1)+') rotate('+(fan[g][1] + fan[g][0])+')"/>';
+      }
+    }
+    if (b.leopard){
+      /* ダークレオパルド意匠：黒地に金〜茶色のヒョウ柄スポット。
+         斑点はロゼット（ヒョウ柄の輪っか模様）らしく、金〜茶の楕円に
+         黒い芯を少しずらして重ねる。位置・大きさは固定配列で決める
+         （乱数だとバースト時のピース表示で柄がずれてしまうため）。
+         外周リング（半径71）と内側リング（半径49）に散らし、
+         中央の金コアの周りにも柄が回るようにする */
+      inner = "";
+      var spots = [
+        [71,-52,9,0],[71,8,7,1],[71,64,10,0],[71,124,7,1],[71,182,9,0],[71,242,7,1],[71,300,8,0],
+        [49,28,8,1],[49,88,6,0],[49,148,8,1],[49,208,6,0],[49,268,8,1],[49,328,6,0],
+        [60,44,5,0],[60,164,5,1],[60,284,5,0]
+      ];
+      for (var si=0; si<spots.length; si++){
+        var spp = C(spots[si][0], spots[si][1]);
+        var sr = spots[si][2];
+        var sfill = spots[si][3] === 0 ? b.light : "#c07f13";
+        inner += '<ellipse cx="'+spp[0].toFixed(1)+'" cy="'+spp[1].toFixed(1)+'" rx="'+sr.toFixed(1)+'" ry="'+(sr*0.72).toFixed(1)+'" fill="'+sfill+'" transform="rotate('+(spots[si][1]+35)+' '+spp[0].toFixed(1)+' '+spp[1].toFixed(1)+')"/>';
+        inner += '<circle cx="'+(spp[0]+sr*0.25).toFixed(1)+'" cy="'+(spp[1]-sr*0.2).toFixed(1)+'" r="'+(sr*0.34).toFixed(1)+'" fill="'+b.main+'"/>';
+      }
+      /* 耳：上部左右に2つ。黒い丸耳＋金の縁＋茶の内耳で、
+         真上から見ても「獣」と分かるシルエットにする */
+      var ears = [-34, 34];
+      for (var ei=0; ei<ears.length; ei++){
+        var ep = C(73, ears[ei]);
+        inner += '<circle cx="'+ep[0].toFixed(1)+'" cy="'+ep[1].toFixed(1)+'" r="10.5" fill="'+b.main+'" stroke="'+b.light+'" stroke-width="2.5"/>';
+        inner += '<circle cx="'+ep[0].toFixed(1)+'" cy="'+ep[1].toFixed(1)+'" r="4.5" fill="'+b.dark+'"/>';
       }
     }
     return '' +
@@ -974,7 +1017,7 @@
        3つ揃ったら、次のボスが超ボスになることを知らせる */
     var bl = document.getElementById("bossLine");
     if (bossStreak >= 3){
-      bl.textContent = "👑👑👑 つぎの ボスは ちょうボス！";
+      bl.textContent = "👑👑👑 つぎの ボスは " + DARK_LEOPARD.name + "！";
       bl.style.visibility = "visible";
     } else if (bossStreak > 0){
       var crowns = "";
@@ -1079,12 +1122,12 @@
        （ダメージ・弾かれ方・バースト条件・減衰など）は両者完全に対称 */
     cpuBey = Object.assign({}, base, { cpuMult: 1.15 });
     if (cpuSuper){
-      /* 超ボス戦：合計で約1.58倍（通常ボス約1.36倍より明確に格上）。
+      /* 超ボス戦：相手は抽選ではなく固有ベイ「ダークレオパルド」で固定。
+         合計で約1.58倍（通常ボス約1.36倍より明確に格上）。
          倍率が乗るのは上限（ゲージ量）と与ダメージだけで、ねばる等の
          仕組みは対称のままなので、勝てる余地は残る。
-         ベイの種類（タイプ性能）は通常抽選のまま、見た目だけ特別仕様：
-         黒×金の配色＋約1.25倍の大きさ（sizeMul。当たり判定にも反映） */
-      cpuBey = Object.assign({}, cpuBey, { cpuMult: 1.58, main:"#26262e", dark:"#92600a", light:"#facc15", sizeMul:1.25, superBoss:true });
+         大きさは約1.25倍（sizeMul。当たり判定にも反映） */
+      cpuBey = Object.assign({}, DARK_LEOPARD, { cpuMult: 1.58 });
     } else if (cpuStrong){
       /* 3回に1回は格上のボス戦：基礎倍率1.15にボス追加分（約1.18倍）を
          掛けて、合計で約1.36倍 */
@@ -1208,7 +1251,7 @@
        超ボスは二重の王冠＋専用名＋金の光る文字で格上と分かるようにする */
     if (cpuStrong) P[1].el.classList.add("strong");
     var whoCpu = document.querySelector("#gCpu .who");
-    whoCpu.textContent = cpuSuper ? "👑👑 ちょうボス" : (cpuStrong ? "👑 ボス あいて" : "あいて");
+    whoCpu.textContent = cpuSuper ? "👑👑 " + cpuBey.name : (cpuStrong ? "👑 ボス あいて" : "あいて");
     whoCpu.classList.toggle("boss", cpuStrong && !cpuSuper);
     whoCpu.classList.toggle("superboss", cpuSuper);
     updateGauges();
@@ -1217,7 +1260,7 @@
     /* 超ボス戦だけ、カウントダウンの前に出現の大きな表示と
        専用ファンファーレを挟む（少し長めに見せる） */
     var steps = cpuSuper
-      ? ["ちょうボスが<br>あらわれた！","3","2","1","ゴー！<br>シュート！"]
+      ? [cpuBey.name + "が<br>あらわれた！","3","2","1","ゴー！<br>シュート！"]
       : ["3","2","1","ゴー！<br>シュート！"];
     var i = 0;
     (function next(){
@@ -1265,7 +1308,7 @@
       p.baseUx = Math.cos(a); p.baseUy = Math.sin(a);
       p.baseTx = -p.baseUy * p.dir; p.baseTy = p.baseUx * p.dir;
     });
-    hintEl.textContent = cpuSuper ? "ちょうボスだ！ ゲージが へったら「ねばる！」" : (cpuStrong ? "ボスだ！ ゲージが へったら「ねばる！」" : "ゲージが へったら「ねばる！」を おしてね");
+    hintEl.textContent = cpuSuper ? cpuBey.name + "だ！ ゲージが へったら「ねばる！」" : (cpuStrong ? "ボスだ！ ゲージが へったら「ねばる！」" : "ゲージが へったら「ねばる！」を おしてね");
     lastT = performance.now();
     raf = requestAnimationFrame(tick);
   }
@@ -2099,7 +2142,7 @@
       resSubEl.classList.toggle("burst", !!burst && !superWin);
       resSubEl.classList.toggle("superwin", superWin);
       resSubEl.textContent =
-        superWin ? "ちょうボスを たおした！"
+        superWin ? cpuBey.name + "を たおした！"
               : (burst ? (iWin ? "あいてが バラバラに なった！" : "バラバラに なっちゃった…")
                        : (iWin ? "あいてが とまった！" : "とまっちゃった…"));
       resultEl.style.display = "flex";
