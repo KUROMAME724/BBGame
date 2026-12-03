@@ -183,7 +183,7 @@
     text-align:center; line-height:1.05;
   }
   #count.pop{animation:cpop .5s ease;}
-  /* 超ボス（ダークレオパルド）出現の大きな表示：名前が長いぶん
+  /* 超ボス（ちょうボス）出現の大きな表示：
      カウント数字より小さく、金色＋暗い縁で不穏に */
   #count.superIntro{
     font-size:clamp(29px,7.4vw,70px); color:#ffd23f;
@@ -209,8 +209,7 @@
   .gauge .who.cpu{color:#d93a2b;}
   .gauge .who.boss{color:var(--gold);}
   /* 超ボスは金色＋ほのかな光で、通常ボスより格上と分かるようにする。
-     名前（ダークレオパルド）が長いので、超ボスのときだけ少し小さくして
-     ゲージ幅に収める */
+     超ボスのときだけ少し小さくして、ゲージ幅に収める */
   .gauge .who.superboss{color:var(--gold); font-size:clamp(12px,3.9vw,16px); letter-spacing:.02em; text-shadow:0 0 10px rgba(245,185,66,.65), 0 2px 0 rgba(10,18,34,.25);}
   @media (prefers-color-scheme: dark){
     .gauge .who.you{color:#6fc3ff;}
@@ -602,8 +601,8 @@
      場外のみ。特性はベイ自体に紐づくので、将来 CPU が使う場合でも
      同じくバーストしない */
   var RAINBOW_BEY = { id:"rainbow", name:"にじいろフェニックス", type:"バランス", tip:"balance", main:"#f97316", dark:"#7c2d12", light:"#fed7aa", blades:9, atk:1.35, decay:1.2, guard:0.55, speedMul:1.1, sizeMul:1.25, rainbow:true, phoenix:true, noBurst:true };
-  /* ===== 超ボス：ダークレオパルド（CPU専用の固有ベイ） =====
-     ボス3連勝で次のボス戦が超ボス戦になり、相手は抽選ではなく
+  /* ===== 超ボス：ちょうボス（CPU専用の固有ベイ。見た目はヒョウ柄） =====
+     ボス2連勝で次のボス戦が超ボス戦になり、相手は抽選ではなく
      必ずこのベイになる。モチーフはヒョウ（レオパルド）：beySVG では
      leopard フラグで、黒地に金〜茶色のヒョウ柄スポット（ロゼット）と
      耳が付き、ダークな強敵感を出す。配色も黒×金で統一する。
@@ -612,7 +611,7 @@
      guard 0.8 で少し硬い。周回も速め（speedMul 1.18＝ヒョウの俊敏さ）。
      大きさは約1.25倍（sizeMul。見た目の scale と一致）、強さは
      cpuMult 1.58（シュート時に付ける）で従来の超ボスと同格に保つ */
-  var DARK_LEOPARD = { id:"darkleopard", name:"ダークレオパルド", type:"アタック", tip:"flat", main:"#23232b", dark:"#92600a", light:"#facc15", blades:4, atk:1.45, decay:7.5, guard:0.8, speedMul:1.18, sizeMul:1.25, superBoss:true, leopard:true };
+  var DARK_LEOPARD = { id:"darkleopard", name:"ちょうボス", type:"アタック", tip:"flat", main:"#23232b", dark:"#92600a", light:"#facc15", blades:4, atk:1.45, decay:7.5, guard:0.8, speedMul:1.18, sizeMul:1.25, superBoss:true, leopard:true };
   /* ゲージ満タン量（プレイヤー側）。CPU側は基礎倍率ぶんだけ変わる（通常戦は1.15倍、ボス戦は合計で約1.36倍、超ボス戦は約1.58倍） */
 
   function beySVG(b){
@@ -664,7 +663,7 @@
       }
     }
     if (b.leopard){
-      /* ダークレオパルド意匠：黒地に金〜茶色のヒョウ柄スポット。
+      /* ちょうボス意匠：黒地に金〜茶色のヒョウ柄スポット。
          斑点はロゼット（ヒョウ柄の輪っか模様）らしく、金〜茶の楕円に
          黒い芯を少しずらして重ねる。位置・大きさは固定配列で決める
          （乱数だとバースト時のピース表示で柄がずれてしまうため）。
@@ -822,7 +821,7 @@
   var resultEl= document.getElementById("result");
   var myBey = null, cpuBey = null;
   var battleCount = 0, cpuStrong = false; // 3回に1回、相手がボスとしてさらに強くなる
-  /* 超ボス：ボス戦に勝つたび bossStreak が増え、3に届くと次に来る
+  /* 超ボス：ボス戦に勝つたび bossStreak が増え、2に届くと次に来る
      ボス戦が超ボス戦（cpuSuper）になる。ボス戦で負けるか、超ボス戦が
      終われば（勝敗どちらでも）0に戻る。通常戦の勝敗は影響しない。
      連勝と同じくメモリ上のみで、保存はしない */
@@ -1014,10 +1013,10 @@
       sl.style.visibility = "hidden";
     }
     /* ボス連勝の表示（👑の数がボスに勝った回数）。
-       3つ揃ったら、次のボスが超ボスになることを知らせる */
+       2つ揃ったら、次のボスが超ボスになることを知らせる */
     var bl = document.getElementById("bossLine");
-    if (bossStreak >= 3){
-      bl.textContent = "👑👑👑 つぎの ボスは " + DARK_LEOPARD.name + "！";
+    if (bossStreak >= 2){
+      bl.textContent = "👑👑 つぎの ボスは " + DARK_LEOPARD.name + "！";
       bl.style.visibility = "visible";
     } else if (bossStreak > 0){
       var crowns = "";
@@ -1113,8 +1112,8 @@
     audio();
     battleCount++;
     cpuStrong = (battleCount % 3 === 0);
-    /* ボス連勝が3に届いているときのボス戦は「超ボス戦」になる */
-    cpuSuper = cpuStrong && bossStreak >= 3;
+    /* ボス連勝が2に届いているときのボス戦は「超ボス戦」になる */
+    cpuSuper = cpuStrong && bossStreak >= 2;
     var pool = BEYS.filter(function(b){ return b.id !== myBey.id; });
     var base = pool[Math.floor(Math.random()*pool.length)];
     /* 通常戦の相手は基礎倍率 1.15（プレイヤーに「ねばる」ボタンがある分、
@@ -1122,7 +1121,7 @@
        （ダメージ・弾かれ方・バースト条件・減衰など）は両者完全に対称 */
     cpuBey = Object.assign({}, base, { cpuMult: 1.15 });
     if (cpuSuper){
-      /* 超ボス戦：相手は抽選ではなく固有ベイ「ダークレオパルド」で固定。
+      /* 超ボス戦：相手は抽選ではなく固有ベイ「ちょうボス」で固定。
          合計で約1.58倍（通常ボス約1.36倍より明確に格上）。
          倍率が乗るのは上限（ゲージ量）と与ダメージだけで、ねばる等の
          仕組みは対称のままなので、勝てる余地は残る。
