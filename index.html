@@ -183,6 +183,12 @@
     text-align:center; line-height:1.05;
   }
   #count.pop{animation:cpop .5s ease;}
+  /* 超ボス出現の大きな表示：カウント数字より小さく、金色＋暗い縁で不穏に */
+  #count.superIntro{
+    font-size:clamp(38px,9.5vw,84px); color:#ffd23f;
+    -webkit-text-stroke:2px rgba(46,30,0,.9);
+    text-shadow:0 5px 0 rgba(60,35,0,.55), 0 0 34px rgba(245,185,66,.75), 0 0 60px rgba(10,5,30,.85);
+  }
   @keyframes cpop{0%{transform:scale(1.7) rotate(-5deg);}100%{transform:scale(1) rotate(-3deg);}}
 
   /* ---------- たいりょくゲージ ---------- */
@@ -201,6 +207,8 @@
   .gauge .who.you{color:#1d6fd1;}
   .gauge .who.cpu{color:#d93a2b;}
   .gauge .who.boss{color:var(--gold);}
+  /* 超ボスは金色＋ほのかな光で、通常ボスより格上と分かるようにする */
+  .gauge .who.superboss{color:var(--gold); text-shadow:0 0 10px rgba(245,185,66,.65), 0 2px 0 rgba(10,18,34,.25);}
   @media (prefers-color-scheme: dark){
     .gauge .who.you{color:#6fc3ff;}
     .gauge .who.cpu{color:#ff8a75;}
@@ -267,6 +275,8 @@
   #result .sub{font-size:clamp(16px,4.4vw,20px); font-weight:700; color:var(--sub); margin:10px 0 18px; max-width:100%; overflow-wrap:break-word;}
   /* バースト決着のときだけ、決まり文句を傾けた熱色チップにして山場を強調する */
   #result .sub.burst{display:inline-block; background:linear-gradient(180deg,var(--accent-hi),var(--accent) 60%,var(--accent-dk)); color:#fff; font-weight:900; padding:9px 18px; border-radius:8px; transform:rotate(-2deg); box-shadow:0 5px 0 rgba(8,12,22,.35); text-shadow:0 2px 0 rgba(120,15,0,.4);}
+  /* 超ボスを倒したときだけの特別チップ：黒地に金の文字で格の違いを出す */
+  #result .sub.superwin{display:inline-block; background:linear-gradient(180deg,#3d3d48,#17171d 60%,#050507); color:#ffd23f; font-weight:900; padding:9px 18px; border-radius:8px; transform:rotate(-2deg); border:2px solid var(--gold); box-shadow:0 5px 0 rgba(8,12,22,.35), 0 0 20px rgba(245,185,66,.5); text-shadow:0 2px 0 rgba(60,35,0,.5);}
   #result .bigbtn{width:100%;}
   .confetti{position:fixed; top:-4vh; z-index:21; pointer-events:none; border-radius:3px; animation:fall linear forwards;}
   @keyframes fall{to{transform:translateY(112vh) rotate(720deg);}}
@@ -277,6 +287,13 @@
   /* 連勝表示：min-height で場所だけ確保し、出入りでレイアウトが揺れないようにする */
   #streakLine{
     min-height:1.5em; margin-top:2px;
+    font-size:clamp(15px,4vw,21px); font-weight:900; letter-spacing:.05em;
+    color:var(--gold); text-shadow:0 2px 0 rgba(10,18,34,.18);
+    visibility:hidden;
+  }
+  /* ボス連勝表示（👑カウント）：連勝の星表示の下に並べる */
+  #bossLine{
+    min-height:1.5em;
     font-size:clamp(15px,4vw,21px); font-weight:900; letter-spacing:.05em;
     color:var(--gold); text-shadow:0 2px 0 rgba(10,18,34,.18);
     visibility:hidden;
@@ -322,6 +339,9 @@
   /* 他のベイより約1.25倍大きい（見た目だけ。中心位置はそのまま。
      当たり判定側も sizeMul 1.25 で揃えてある） */
   .bey.big svg{transform:scale(1.25);}
+  /* 超ボス：黒×金のベイにダークなオーラをまとわせる（超ボスだけの特別仕様。
+     通常ベイの影・光輪全廃とは別に、格上感を出すためここだけ付ける） */
+  .bey.superFx{filter:drop-shadow(0 0 9px rgba(8,4,20,.9)) drop-shadow(0 0 20px rgba(146,96,10,.55));}
   @media (prefers-reduced-motion: reduce){
     .rainbowFx svg, .bey.wobble.rainbowFx svg{animation:none;}
     .starFx{display:none;}
@@ -433,6 +453,7 @@
   <div id="pick">
     <p class="lead">ベイを <em>えらべ！</em><small>すきなベイを タップ</small></p>
     <div id="streakLine" aria-live="polite"></div>
+    <div id="bossLine" aria-live="polite"></div>
     <div id="rainbowSlot"></div>
     <div id="beyChoices"></div>
   </div>
@@ -578,7 +599,7 @@
      場外のみ。特性はベイ自体に紐づくので、将来 CPU が使う場合でも
      同じくバーストしない */
   var RAINBOW_BEY = { id:"rainbow", name:"にじいろフェニックス", type:"バランス", tip:"balance", main:"#f97316", dark:"#7c2d12", light:"#fed7aa", blades:9, atk:1.35, decay:1.2, guard:0.55, speedMul:1.1, sizeMul:1.25, rainbow:true, phoenix:true, noBurst:true };
-  /* ゲージ満タン量（プレイヤー側）。CPU側は基礎倍率ぶんだけ変わる（通常戦は1.15倍、ボス戦は合計で約1.36倍） */
+  /* ゲージ満タン量（プレイヤー側）。CPU側は基礎倍率ぶんだけ変わる（通常戦は1.15倍、ボス戦は合計で約1.36倍、超ボス戦は約1.58倍） */
 
   function beySVG(b){
     /* ほぼ円の形：回っているところを上から見ると円っぽく見えるので、
@@ -736,6 +757,16 @@
       tone(1318,.55,"triangle",.24,null,.46);
       tone(659,.55,"sine",.12,null,.46); tone(784,.55,"sine",.12,null,.46);
       noise(.5,.07,5200,.4); noise(.35,.05,6800,.62);
+    },
+    /* 超ボス出現の効果音：低い不穏な鳴りから重く登る、通常の音とも
+       かくしベイのファンファーレとも違う専用の音 */
+    superFanfare:function(){
+      tone(65,.7,"sawtooth",.22,42);
+      tone(98,.7,"triangle",.24,65,.05);
+      noise(.5,.12,500,.1);
+      [196,233.08,311.13].forEach(function(f,i){ tone(f,.3,"square",.15,null,.18+i*.15); });
+      tone(392,.65,"square",.17,null,.66);
+      tone(196,.65,"sine",.13,null,.66);
     }
   };
 
@@ -748,6 +779,11 @@
   var resultEl= document.getElementById("result");
   var myBey = null, cpuBey = null;
   var battleCount = 0, cpuStrong = false; // 3回に1回、相手がボスとしてさらに強くなる
+  /* 超ボス：ボス戦に勝つたび bossStreak が増え、3に届くと次に来る
+     ボス戦が超ボス戦（cpuSuper）になる。ボス戦で負けるか、超ボス戦が
+     終われば（勝敗どちらでも）0に戻る。通常戦の勝敗は影響しない。
+     連勝と同じくメモリ上のみで、保存はしない */
+  var bossStreak = 0, cpuSuper = false;
   /* 連勝＆かくしベイの状態（メモリ上のみ。保存はしない）：
      winStreak が 5 に届いたら rainbowUnlocked が立ち、負けた時点で
      両方とも消える。rainbowJustAppeared は出現演出を1回だけ出すための印 */
@@ -934,6 +970,21 @@
       sl.textContent = "";
       sl.style.visibility = "hidden";
     }
+    /* ボス連勝の表示（👑の数がボスに勝った回数）。
+       3つ揃ったら、次のボスが超ボスになることを知らせる */
+    var bl = document.getElementById("bossLine");
+    if (bossStreak >= 3){
+      bl.textContent = "👑👑👑 つぎの ボスは ちょうボス！";
+      bl.style.visibility = "visible";
+    } else if (bossStreak > 0){
+      var crowns = "";
+      for (var j=0;j<bossStreak;j++) crowns += "👑";
+      bl.textContent = crowns + " ボスに " + bossStreak + "れんしょうちゅう！";
+      bl.style.visibility = "visible";
+    } else {
+      bl.textContent = "";
+      bl.style.visibility = "hidden";
+    }
   }
 
   /* ===== かくしベイ出現演出（ファンファーレ＋キラキラ） ===== */
@@ -996,7 +1047,7 @@
 
   function makeBeyEl(b){
     var el = document.createElement("div");
-    el.className = "bey" + (b.rainbow ? " rainbowFx big" : "");
+    el.className = "bey" + (b.rainbow ? " rainbowFx big" : "") + (b.superBoss ? " superFx big" : "");
     el.innerHTML = beySVG(b);
     stadium.appendChild(el);
     return el;
@@ -1019,13 +1070,22 @@
     audio();
     battleCount++;
     cpuStrong = (battleCount % 3 === 0);
+    /* ボス連勝が3に届いているときのボス戦は「超ボス戦」になる */
+    cpuSuper = cpuStrong && bossStreak >= 3;
     var pool = BEYS.filter(function(b){ return b.id !== myBey.id; });
     var base = pool[Math.floor(Math.random()*pool.length)];
     /* 通常戦の相手は基礎倍率 1.15（プレイヤーに「ねばる」ボタンがある分、
        完全対等より少しだけ上）。それ以外の仕組み
        （ダメージ・弾かれ方・バースト条件・減衰など）は両者完全に対称 */
     cpuBey = Object.assign({}, base, { cpuMult: 1.15 });
-    if (cpuStrong){
+    if (cpuSuper){
+      /* 超ボス戦：合計で約1.58倍（通常ボス約1.36倍より明確に格上）。
+         倍率が乗るのは上限（ゲージ量）と与ダメージだけで、ねばる等の
+         仕組みは対称のままなので、勝てる余地は残る。
+         ベイの種類（タイプ性能）は通常抽選のまま、見た目だけ特別仕様：
+         黒×金の配色＋約1.25倍の大きさ（sizeMul。当たり判定にも反映） */
+      cpuBey = Object.assign({}, cpuBey, { cpuMult: 1.58, main:"#26262e", dark:"#92600a", light:"#facc15", sizeMul:1.25, superBoss:true });
+    } else if (cpuStrong){
       /* 3回に1回は格上のボス戦：基礎倍率1.15にボス追加分（約1.18倍）を
          掛けて、合計で約1.36倍 */
       cpuBey = Object.assign({}, cpuBey, { cpuMult: cpuBey.cpuMult * 1.18 });
@@ -1139,30 +1199,41 @@
     /* プレイヤーはゲージ100。CPUは基礎倍率ぶんだけ上限が大きい */
     P = [
       { b:myBey,  el:makeBeyEl(myBey),  sizeMul:(myBey.sizeMul||1), x:r*0.30, y:r*0.62, vx:0, vy:0, ang:0, spin:0, max:100,               me:true,  dir:1,  clashCd:0, kickT:0, recoverT:1.8, orbitCum:0, orbitAng:null, shrinkStart:null, baseUx:null, baseUy:null, baseTx:null, baseTy:null, ringOut:false, ringOutDx:null, ringOutDy:null },
-      { b:cpuBey, el:makeBeyEl(cpuBey), sizeMul:1, x:r*0.70, y:r*0.38, vx:0, vy:0, ang:0, spin:0, max:100*cpuBey.cpuMult, me:false, dir:-1, clashCd:0, kickT:0, recoverT:1.8, orbitCum:0, orbitAng:null, shrinkStart:null, baseUx:null, baseUy:null, baseTx:null, baseTy:null, ringOut:false, ringOutDx:null, ringOutDy:null }
+      { b:cpuBey, el:makeBeyEl(cpuBey), sizeMul:(cpuBey.sizeMul||1), x:r*0.70, y:r*0.38, vx:0, vy:0, ang:0, spin:0, max:100*cpuBey.cpuMult, me:false, dir:-1, clashCd:0, kickT:0, recoverT:1.8, orbitCum:0, orbitAng:null, shrinkStart:null, baseUx:null, baseUy:null, baseTx:null, baseTy:null, ringOut:false, ringOutDx:null, ringOutDy:null }
     ];
     P.forEach(function(p){
       p.el.style.transform = "translate("+(p.x-size/2)+"px,"+(p.y-size/2)+"px)";
     });
-    /* ボス戦の印はゲージの名前（「ボス あいて」）だけ。
-       ベイ自体の光輪は影・光表現の全廃で付けない */
+    /* ボス戦の印はゲージの名前だけ（ベイ自体の光輪は付けない）。
+       超ボスは二重の王冠＋専用名＋金の光る文字で格上と分かるようにする */
     if (cpuStrong) P[1].el.classList.add("strong");
     var whoCpu = document.querySelector("#gCpu .who");
-    whoCpu.textContent = cpuStrong ? "ボス あいて" : "あいて";
-    whoCpu.classList.toggle("boss", cpuStrong);
+    whoCpu.textContent = cpuSuper ? "👑👑 ちょうボス" : (cpuStrong ? "👑 ボス あいて" : "あいて");
+    whoCpu.classList.toggle("boss", cpuStrong && !cpuSuper);
+    whoCpu.classList.toggle("superboss", cpuSuper);
     updateGauges();
 
     countEl.style.display = "flex";
-    var steps = ["3","2","1","ゴー！<br>シュート！"];
+    /* 超ボス戦だけ、カウントダウンの前に出現の大きな表示と
+       専用ファンファーレを挟む（少し長めに見せる） */
+    var steps = cpuSuper
+      ? ["ちょうボスが<br>あらわれた！","3","2","1","ゴー！<br>シュート！"]
+      : ["3","2","1","ゴー！<br>シュート！"];
     var i = 0;
     (function next(){
       if (i < steps.length){
+        var isIntro = cpuSuper && i === 0;
         countEl.innerHTML = steps[i];
+        countEl.classList.toggle("superIntro", isIntro);
         countEl.classList.remove("pop"); void countEl.offsetWidth; countEl.classList.add("pop");
-        if (i === steps.length-1){ SFX.go(); SFX.shoot(); } else { SFX.count(); }
-        i++; setTimeout(next, i===steps.length ? 620 : 780);
+        if (isIntro){
+          SFX.superFanfare();
+          if (navigator.vibrate) navigator.vibrate([80,50,80,50,160]);
+        } else if (i === steps.length-1){ SFX.go(); SFX.shoot(); } else { SFX.count(); }
+        i++; setTimeout(next, isIntro ? 1350 : (i===steps.length ? 620 : 780));
       } else {
         countEl.style.display = "none";
+        countEl.classList.remove("superIntro");
         launch();
       }
     })();
@@ -1194,7 +1265,7 @@
       p.baseUx = Math.cos(a); p.baseUy = Math.sin(a);
       p.baseTx = -p.baseUy * p.dir; p.baseTy = p.baseUx * p.dir;
     });
-    hintEl.textContent = cpuStrong ? "ボスだ！ ゲージが へったら「ねばる！」" : "ゲージが へったら「ねばる！」を おしてね";
+    hintEl.textContent = cpuSuper ? "ちょうボスだ！ ゲージが へったら「ねばる！」" : (cpuStrong ? "ボスだ！ ゲージが へったら「ねばる！」" : "ゲージが へったら「ねばる！」を おしてね");
     lastT = performance.now();
     raf = requestAnimationFrame(tick);
   }
@@ -1896,6 +1967,15 @@
       winStreak = 0;
       rainbowUnlocked = false;
     }
+    /* ===== ボス連勝＆超ボス（メモリ上のみ・保存しない） =====
+       ボス戦に勝てば+1、ボス戦で負ければ0。通常戦の勝敗は無関係。
+       超ボス戦が終わったら、勝敗どちらでも0に戻る */
+    var wasSuper = cpuSuper;
+    if (cpuSuper){
+      bossStreak = 0;
+    } else if (cpuStrong){
+      bossStreak = iWin ? bossStreak + 1 : 0;
+    }
 
     if (burst){
       SFX.burst();
@@ -2013,10 +2093,15 @@
       var rb = document.getElementById("resBig");
       rb.textContent = iWin ? "かった！！" : "まけた…";
       rb.classList.toggle("win", iWin);
-      document.getElementById("resSub").classList.toggle("burst", !!burst);
-      document.getElementById("resSub").textContent =
-        burst ? (iWin ? "あいてが バラバラに なった！" : "バラバラに なっちゃった…")
-              : (iWin ? "あいてが とまった！" : "とまっちゃった…");
+      var resSubEl = document.getElementById("resSub");
+      /* 超ボスに勝ったときは、決着の種類より優先して特別文言を出す */
+      var superWin = iWin && wasSuper;
+      resSubEl.classList.toggle("burst", !!burst && !superWin);
+      resSubEl.classList.toggle("superwin", superWin);
+      resSubEl.textContent =
+        superWin ? "ちょうボスを たおした！"
+              : (burst ? (iWin ? "あいてが バラバラに なった！" : "バラバラに なっちゃった…")
+                       : (iWin ? "あいてが とまった！" : "とまっちゃった…"));
       resultEl.style.display = "flex";
       if (iWin){ SFX.win(); confetti(); } else { SFX.lose(); }
     }, burst ? 900 : 1100);
@@ -2058,6 +2143,7 @@
     var whoCpuR = document.querySelector("#gCpu .who");
     whoCpuR.textContent = "あいて";
     whoCpuR.classList.remove("boss");
+    whoCpuR.classList.remove("superboss");
     document.getElementById("pick").style.display = "flex";
     shootBtn.style.display = "block";
     shootBtn.disabled = !myBey;
